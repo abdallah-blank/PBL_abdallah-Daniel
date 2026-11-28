@@ -14,14 +14,14 @@
 #include <BLE_UART.h>
 
 //Define pins
-//rfid
+//rfid piins
 #define RFID_SS 2
 #define RFID_RST 27
 MFRC522 rfid(RFID_SS, RFID_RST);
-//OLED
+//OLED size
 #define SCREEN_WIDTH 128
 #define SCREEN_HEIGHT 64
-
+//OLED pins 
 #define OLED_DC     16
 #define OLED_RESET 17
 #define OLED_CS    5
@@ -54,23 +54,21 @@ unsigned long msgTime = 0;
 //Challenge Global Variables
 String staffMessage = "";
 bool staffMeassageActive = false;
-unsigned long staffMessageTime = 0;
-bool staffMsgtime = false;
 
 //RFID CHECKIN/OUT Variables
 const int numAuthorized = 1; //admin card and student card for access..
 String authorizedUIDs[numAuthorized];
 bool occupied = false;
 
-//Potentiometer/ADC Variables
+//Potentiometer/ADC Variables (lab12)
 int ADC_BITS = 12;
 
-//Fan PWM variables
+//Fan PWM variables(lab12)
 #define LED_CH 0
 const int PWM_FREQ = 25000;
 const int PWM_RES = 8;
 
-//temp readings var
+//temp readings var(lab11)
 const int NUM_SAMPLES = 10;
 float samples[NUM_SAMPLES];
 
@@ -89,7 +87,7 @@ WebServer server(80); // LAB 7
 volatile unsigned long lastButtonPress = 0; //LAB 10 PART 4 Stores time of last button press 
 
 
-
+//took the function from lab 9 which grabs the tapped card's UID
 String getUID()
 {
   String uid = "";
@@ -110,7 +108,7 @@ String getUID()
 }
 
 
-
+//From lab 9 verifies if card is part of list
 bool isAuthorized(String uid)
 {
   for (int i = 0; i < numAuthorized; i++)
@@ -136,24 +134,19 @@ void startIndicatorTimer(unsigned long duration)
   indicatorOn = true;
 } 
 
-
-
-
-
-
-
 void onTimerExpired(){
   ledOff();
   indicatorOn = false;
   Serial.println("Ready");
 }
 
-void logEvent(const char* eventType); 
+void logEvent(const char* eventType); //to store information on the SD card
 
+// RFID information with lab 9 as a reference
 void checkIN(String uid)
 {
   Serial.println("Checked in");
-  authorizedUIDs[0] = uid;
+  authorizedUIDs[0] = uid; //adding card to authorized list
   ledOff();
   digitalWrite(GREEN_PIN, HIGH);
   occupied = true;
@@ -177,7 +170,7 @@ void accessDenied(){
   startIndicatorTimer(1000);
 }
 
-void cardCheck(String uid){
+void cardCheck(String uid){ //verifying card tapped and either checking out or denying access
   if (isAuthorized(uid) == false){
     accessDenied();
   }
@@ -186,7 +179,7 @@ void cardCheck(String uid){
   }
 }
 
-void accessCheck(String uid){
+void accessCheck(String uid){ //Chec
   
   if (uid == lastUID && millis() - lastScanTime < 2000)
   {
@@ -206,10 +199,9 @@ void accessCheck(String uid){
       cardCheck(uid);
   }
 }
+//End of RFID
 
-
-//bmp
-
+//bmp temperature controls with help from lab 11/12
 void grabTemp(){
   if (millis() - sampleTime >= 2000){
     for (int i = 0 ; i < NUM_SAMPLES; i++){ 
@@ -243,7 +235,7 @@ int fanSpeed(){
   float difference = temp - setPoint;
 
   if(setPoint < temp && occupied == true){
-    int duty = map(difference, 0, 10, 50, 255);
+    int duty = map(difference, 0, 10, 50, 255); . //with help from claude
     ledcWrite(FAN_PIN, duty);
     return duty;
   }
@@ -251,7 +243,6 @@ int fanSpeed(){
     ledcWrite(FAN_PIN, 0);
     return 0;
   }
-
 
 }
 
@@ -297,7 +288,7 @@ void IRAM_ATTR handleHelpButton()
   }
 }
 
-void logEvent(const char* eventType) {  //LAB 5
+void logEvent(const char* eventType) {  //LAB 5 opening file & adding title columns
   if (!sdReady) {
     Serial.println("SD card not read");
     return; 
@@ -318,7 +309,7 @@ void logEvent(const char* eventType) {  //LAB 5
   }
   }
 
-void handleData() //LAB 11 msotly bit from 7
+void handleData() //LAB 11 msotly bit from 7 saving the information (status,temp,fanspeed,byte) on a json document
 {
 JsonDocument doc;
 int fan = fanSpeed();
@@ -493,7 +484,7 @@ IP Address: 192.168.4.1
 )rawliteral";
 // MS SAJU WEBPAGE END
 
-void handleRoot() // LAB 7
+void handleRoot() // LAB 7 placing the data on the webapp
 {
   int fan = fanSpeed();
   String page = webpage;
@@ -519,7 +510,7 @@ void handleRoot() // LAB 7
 
 void setup(){
   Serial.begin(115200);
-  pinMode(chipSelect, OUTPUT); digitalWrite(chipSelect, HIGH);
+  pinMode(chipSelect, OUTPUT); digitalWrite(chipSelect, HIGH); //to start the spi pins (from claude )
   pinMode(RFID_SS, OUTPUT); digitalWrite(RFID_SS, HIGH);
   pinMode(OLED_CS, OUTPUT); digitalWrite(OLED_CS, HIGH);
   SPI.begin();
@@ -554,11 +545,11 @@ void setup(){
     Serial.println("BMP280 Not Found");
   }
 
-  //ADC settings
+  //ADC settingslab12
   analogReadResolution(12);
   analogSetAttenuation(ADC_11db);
 
-  //PWM settings
+  //PWM settings lab12
   ledcAttach(FAN_PIN, PWM_FREQ, PWM_RES);
   //button setups
   pinMode(Button_PIN, INPUT_PULLUP); // BUTTON INPUT PULLUP SET
@@ -566,7 +557,7 @@ void setup(){
 
   if (sdReady)
   {
-  Serial.println("SD card initialized.");
+  Serial.println("SD card initialized."); //SD Card check and file creation
     if (!SD.exists("/events.csv"))
     {
       Serial.println("Found in sd card");
@@ -588,6 +579,7 @@ void setup(){
   {
     Serial.println("SD card initialization failed!");
   }
+  //WIFI and webserver settings
   WiFi.mode(WIFI_AP);
   WiFi.softAP(ssid, password);
   Serial.print("IP Address: "); // not sure if needed... but
@@ -611,13 +603,13 @@ void loop(){
   }
 
   //Display Room information on OLED
-  grabTemp();        // HAVE TO EDIT THIS TO DO THE MODIFICATIOn
+  grabTemp();    
   float temp = getAvgTemp();
   String temperature = String(temp);
 
 
-  bleMessage();
-
+  bleMessage(); //displays the ble UART message on the OLED
+  //displays status and temperature onn OLED
   if(occupied){
   display.clearDisplay();
   showOnOLED(32, "Occupied");
