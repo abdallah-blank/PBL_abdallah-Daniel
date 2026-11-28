@@ -242,7 +242,7 @@ int fanSpeed(){
   float difference = temp - setPoint;
 
   if(setPoint < temp && occupied == true){
-    int duty = map(difference, 0, 10, 150, 255);
+    int duty = map(difference, 0, 10, 50, 255);
     ledcWrite(FAN_PIN, duty);
     return duty;
   }
