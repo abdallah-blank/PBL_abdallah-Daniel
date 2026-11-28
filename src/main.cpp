@@ -49,11 +49,13 @@ unsigned long indicatorStart = 0;
 unsigned long indicatorTime = 0;
 bool indicatorOn = false;
 unsigned long sampleTime = 0;
+unsigned long msgTime = 0;
 
 //Challenge Global Variables
 String staffMessage = "";
 bool staffMeassageActive = false;
 unsigned long staffMessageTime = 0;
+bool staffMsgtime = false;
 
 //RFID CHECKIN/OUT Variables
 const int numAuthorized = 1; //admin card and student card for access..
@@ -223,7 +225,6 @@ float getAvgTemp(){
   for (int i = 0; i < NUM_SAMPLES; i++){
     sum = sum + samples[i];
   }
-
   return (float)sum/NUM_SAMPLES;
 }
 
@@ -256,14 +257,37 @@ int fanSpeed(){
 
 //OLED display function
 void showOnOLED(int Ycursor, String message){
-  display.clearDisplay();
   display.setTextColor(SSD1306_WHITE);
   display.setTextSize(2);
 
   display.setCursor(0,Ycursor);
   display.println(message);
-  display.display();
 }
+
+//function to display the ble message on the OLED
+void bleDisplay(String message){
+  display.clearDisplay();
+  display.setTextSize(2);
+
+  display.setCursor(0,0);
+  display.println(message);
+}
+
+//Detects BLE UART message and displays it
+void bleMessage(){
+  staffMeassageActive = bleMessageAvailable();
+  if (bleMessageAvailable() == true) {
+  staffMessage = bleReadMessage();
+  staffMeassageActive = true;
+  staffMessageTime = millis();
+  Serial.print("Received BLE message: ");
+  Serial.println(staffMessage);
+  bleDisplay(staffMessage);
+  display.display();
+  delay(5000);
+  }
+}
+ 
 
 void IRAM_ATTR handleHelpButton()
 { if (millis() - lastButtonPress > 200)
@@ -274,20 +298,24 @@ void IRAM_ATTR handleHelpButton()
 }
 
 void logEvent(const char* eventType) {  //LAB 5
-if (!sdReady) {
+  if (!sdReady) {
     Serial.println("SD card not read");
     return; 
-    }
-File logFile = SD.open("/events.csv", FILE_APPEND);
-if (logFile) {
+  }
+  else{
+    Serial.println("SD card read");
+    return;
+  }
+  File logFile = SD.open("/events.csv", FILE_APPEND);
+  if (logFile) {
     logFile.print(millis());
     logFile.print(",");
     logFile.println(eventType);
     logFile.close();
-    } 
-else {
+  } 
+  else {
     Serial.println("Error opening log file");
-    }
+  }
   }
 
 void handleData() //LAB 11 msotly bit from 7
@@ -523,7 +551,7 @@ void setup(){
   }
   else
   {
-     Serial.println("BMP280 Not Found");
+    Serial.println("BMP280 Not Found");
   }
 
   //ADC settings
@@ -536,33 +564,29 @@ void setup(){
   pinMode(Button_PIN, INPUT_PULLUP); // BUTTON INPUT PULLUP SET
   attachInterrupt(digitalPinToInterrupt(Button_PIN), handleHelpButton, FALLING); 
 
-
-
-
-
   if (sdReady)
   {
   Serial.println("SD card initialized.");
-
-  if (!SD.exists("/events.csv"))
-  {
-    File logFile = SD.open("/events.csv", FILE_WRITE);
-
-    if (logFile)
+    if (!SD.exists("/events.csv"))
     {
-      logFile.println("Timestamp,EventType");
-      logFile.close();
-      Serial.println("Log file created.");
+      Serial.println("Found in sd card");
+      File logFile = SD.open("/events.csv", FILE_WRITE);
+
+      if (logFile)
+      {
+        logFile.println("Timestamp,EventType");
+        logFile.close();
+        Serial.println("Log file created.");
+      }
+      else
+      {
+      Serial.println("Error creating log file.");
+      }
     }
-    else
-    {
-    Serial.println("Error creating log file.");
     }
-  }
-  }
   else
   {
-      Serial.println("SD card initialization failed!");
+    Serial.println("SD card initialization failed!");
   }
   WiFi.mode(WIFI_AP);
   WiFi.softAP(ssid, password);
@@ -575,17 +599,8 @@ void setup(){
 }
 
 
-
-
 void loop(){
 //ENHANCMNT 
-if (bleMessageAvailable() == true) {
-    staffMessage = bleReadMessage();
-    staffMeassageActive = true;
-    staffMessageTime = millis();
-    Serial.print("Received BLE message: ");
-    Serial.println(staffMessage);
-  }
   //Card detection
   if (rfid.PICC_IsNewCardPresent() == true && rfid.PICC_ReadCardSerial() == true)
   {
@@ -599,21 +614,25 @@ if (bleMessageAvailable() == true) {
   grabTemp();        // HAVE TO EDIT THIS TO DO THE MODIFICATIOn
   float temp = getAvgTemp();
   String temperature = String(temp);
-  showOnOLED(0, temperature);
+
+
+  bleMessage();
+
   if(occupied){
-    showOnOLED(16, "Occupied");
-    display.setCursor(0,0);
-    display.println("Temperature: ");
-    display.print(temperature);
-    display.display();
+  display.clearDisplay();
+  showOnOLED(32, "Occupied");
+  showOnOLED(0, "Temp :");
+  showOnOLED(16, temperature);
+  display.display();
   }
   else{
-    showOnOLED(16, "Free");
-    display.setCursor(0,0);
-    display.println("Temperature: ");
-    display.print(temperature);
+    display.clearDisplay();
+    showOnOLED(32, "Free");
+    showOnOLED(0, "Temp :");
+    showOnOLED(16, temperature);
     display.display();
   }
+
   fanSpeed();
 
   //timer
