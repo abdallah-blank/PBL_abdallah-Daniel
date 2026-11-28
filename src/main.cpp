@@ -165,7 +165,7 @@ void checkOUT(){
   ledOff();
   digitalWrite(GREEN_PIN, LOW);
   occupied = false;
-
+  statusByte &= ~0b00000100; // Clear help requested bit
   logEvent("CHECK_OUT"); //LAB 5
 }
 
@@ -645,7 +645,12 @@ if (bleMessageAvailable() == true) {
   {
     statusByte &= ~0b00000010; // SET TEMP LOW
   }
-
+  // q
+if ((statusByte & 0b00000100)  && ! (previousStatusByte & 0b00000100))
+  {
+    Serial.println("Help Requested!");
+  }
+  
   if (statusByte != previousStatusByte)
   {
     Serial.print("Status Byte: ");
