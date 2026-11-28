@@ -146,7 +146,7 @@ void onTimerExpired(){
   Serial.println("Ready");
 }
 
-
+void logEvent(const char* eventType); 
 
 void checkIN(String uid)
 {
@@ -155,6 +155,8 @@ void checkIN(String uid)
   ledOff();
   digitalWrite(GREEN_PIN, HIGH);
   occupied = true;
+
+  logEvent("CHECK_IN"); //LAB 5
 }
 
 void checkOUT(){
@@ -163,6 +165,8 @@ void checkOUT(){
   ledOff();
   digitalWrite(GREEN_PIN, LOW);
   occupied = false;
+
+  logEvent("CHECK_OUT"); //LAB 5
 }
 
 void accessDenied(){
@@ -543,10 +547,7 @@ void setup(){
   if (!SD.exists("/events.csv"))
   {
     File logFile = SD.open("/events.csv", FILE_WRITE);
-    dataFile.println(Time);
-    dataFile.print(",");
-    dataFile.println(EventType);
-    dataFile.print(",");
+
     if (logFile)
     {
       logFile.println("Timestamp,EventType");
