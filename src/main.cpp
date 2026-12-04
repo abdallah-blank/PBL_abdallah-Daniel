@@ -82,6 +82,9 @@ const char* ssid = "STUDYROOMESP32"; // LAB 7
 const char* password = "password167!"; // PASSWORD ---------------------- LAB 7
 WebServer server(80); // LAB 7 
 
+//SD card file
+File logFile;
+
 
 //4.1 
 volatile unsigned long lastButtonPress = 0; //LAB 10 PART 4 Stores time of last button press 
@@ -556,7 +559,7 @@ void setup(){
 
   if (sdReady)
   {
-  Serial.println("SD card initialized."); //SD Card check and file creation
+    Serial.println("SD card initialized."); //SD Card check and file creation
     if (!SD.exists("/events.csv"))
     {
       Serial.println("Found in sd card");
@@ -565,12 +568,12 @@ void setup(){
       if (logFile)
       {
         logFile.println("Timestamp,EventType");
-        logFile.close();
         Serial.println("Log file created.");
+        logFile.close();
       }
       else
       {
-      Serial.println("Error creating log file.");
+        Serial.println("Error creating log file.");
       }
     }
     }
