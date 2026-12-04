@@ -124,7 +124,7 @@ bool isAuthorized(String uid)
 
 
 void ledOff(){
-    digitalWrite(RED_PIN, LOW);
+  digitalWrite(RED_PIN, LOW);
 }
 //time functions for red led turning off after a bit
 void startIndicatorTimer(unsigned long duration)
@@ -193,10 +193,10 @@ void accessCheck(String uid){ //Chec
   Serial.println(uid);
 
   if(occupied == false){
-      checkIN(uid);
+    checkIN(uid);
   }
   else{
-      cardCheck(uid);
+    cardCheck(uid);
   }
 }
 //End of RFID
@@ -235,7 +235,7 @@ int fanSpeed(){
   float difference = temp - setPoint;
 
   if(setPoint < temp && occupied == true){
-    int duty = map(difference, 0, 10, 50, 255); . //with help from claude
+    int duty = map(difference, 0, 10, 50, 255); //with help from claude
     ledcWrite(FAN_PIN, duty);
     return duty;
   }
@@ -270,7 +270,6 @@ void bleMessage(){
   if (bleMessageAvailable() == true) {
   staffMessage = bleReadMessage();
   staffMeassageActive = true;
-  staffMessageTime = millis();
   Serial.print("Received BLE message: ");
   Serial.println(staffMessage);
   bleDisplay(staffMessage);
@@ -611,11 +610,11 @@ void loop(){
   bleMessage(); //displays the ble UART message on the OLED
   //displays status and temperature onn OLED
   if(occupied){
-  display.clearDisplay();
-  showOnOLED(32, "Occupied");
-  showOnOLED(0, "Temp :");
-  showOnOLED(16, temperature);
-  display.display();
+    display.clearDisplay();
+    showOnOLED(32, "Occupied");
+    showOnOLED(0, "Temp :");
+    showOnOLED(16, temperature);
+    display.display();
   }
   else{
     display.clearDisplay();
