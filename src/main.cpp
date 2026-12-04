@@ -143,7 +143,25 @@ void onTimerExpired(){
   Serial.println("Ready");
 }
 
-void logEvent(const char* eventType); //to store information on the SD card
+void logEvent(const char* eventType) {  //LAB 5 opening file & adding title columns
+  if (!sdReady) {
+    Serial.println("SD card not read");
+  }
+  else{
+    Serial.println("SD card read");
+  }
+  File logFile = SD.open("/events.csv", FILE_APPEND);
+  if (logFile) {
+    logFile.print(millis());
+    logFile.print(",");
+    logFile.println(eventType);
+    logFile.close();
+  } 
+  else {
+    Serial.println("Error opening log file");
+  }
+}
+
 
 // RFID information with lab 9 as a reference
 void checkIN(String uid)
@@ -152,9 +170,8 @@ void checkIN(String uid)
   authorizedUIDs[0] = uid; //adding card to authorized list
   ledOff();
   digitalWrite(GREEN_PIN, HIGH);
-  occupied = true;
-
   logEvent("CHECK_IN"); //LAB 5
+  occupied = true;
 }
 
 void checkOUT(){
@@ -162,9 +179,9 @@ void checkOUT(){
   authorizedUIDs[0] = "";
   ledOff();
   digitalWrite(GREEN_PIN, LOW);
-  occupied = false;
   statusByte &= ~0b00000100; // Clear help requested bit
   logEvent("CHECK_OUT"); //LAB 5
+  occupied = false;
 }
 
 void accessDenied(){
@@ -290,26 +307,26 @@ void IRAM_ATTR handleHelpButton()
   }
 }
 
-void logEvent(const char* eventType) {  //LAB 5 opening file & adding title columns
-  if (!sdReady) {
-    Serial.println("SD card not read");
-    return; 
-  }
-  else{
-    Serial.println("SD card read");
-    return;
-  }
-  File logFile = SD.open("/events.csv", FILE_APPEND);
-  if (logFile) {
-    logFile.print(millis());
-    logFile.print(",");
-    logFile.println(eventType);
-    logFile.close();
-  } 
-  else {
-    Serial.println("Error opening log file");
-  }
-  }
+// void logEvent(const char* eventType) {  //LAB 5 opening file & adding title columns
+//   if (!sdReady) {
+//     Serial.println("SD card not read");
+//     return; 
+//   }
+//   else{
+//     Serial.println("SD card read");
+//     return;
+//   }
+//   File logFile = SD.open("/events.csv", FILE_APPEND);
+//   if (logFile) {
+//     logFile.print(millis());
+//     logFile.print(",");
+//     logFile.println(eventType);
+//     logFile.close();
+//   } 
+//   else {
+//     Serial.println("Error opening log file");
+//   }
+// }
 
 void handleData() //LAB 11 msotly bit from 7 saving the information (status,temp,fanspeed,byte) on a json document
 {
