@@ -307,26 +307,7 @@ void IRAM_ATTR handleHelpButton()
   }
 }
 
-// void logEvent(const char* eventType) {  //LAB 5 opening file & adding title columns
-//   if (!sdReady) {
-//     Serial.println("SD card not read");
-//     return; 
-//   }
-//   else{
-//     Serial.println("SD card read");
-//     return;
-//   }
-//   File logFile = SD.open("/events.csv", FILE_APPEND);
-//   if (logFile) {
-//     logFile.print(millis());
-//     logFile.print(",");
-//     logFile.println(eventType);
-//     logFile.close();
-//   } 
-//   else {
-//     Serial.println("Error opening log file");
-//   }
-// }
+
 
 void handleData() //LAB 11 msotly bit from 7 saving the information (status,temp,fanspeed,byte) on a json document
 {
@@ -601,7 +582,7 @@ void setup(){
   //WIFI and webserver settings
   WiFi.mode(WIFI_AP);
   WiFi.softAP(ssid, password);
-  Serial.print("IP Address: "); // not sure if needed... but
+  Serial.print("IP Address: "); 
   Serial.println(WiFi.softAPIP());
   server.on("/", HTTP_GET, handleRoot);
   server.on("/data", HTTP_GET,handleData);
